@@ -9,7 +9,7 @@
 process.noDeprecation = true;
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 
 const args = process.argv.slice(2);
@@ -27,17 +27,25 @@ const since = new Date(Date.now() - (days - 1) * 86400000).toISOString().slice(0
 const extra = [];
 for (const flag of ['config', 'persist-to']) if (opt(flag, '')) extra.push(flag === 'config' ? '-c' : '--persist-to', opt(flag, ''));
 
+// Wrangler is run straight from its own script with node (no shell), so the SQL can go in --command unquoted.
+// (--file does not work here: on the live database Wrangler treats a file as an import and returns only stats.)
+function wranglerBin() {
+  try {
+    const req = createRequire(import.meta.url);
+    const pkgFile = req.resolve('wrangler/package.json');
+    return path.join(path.dirname(pkgFile), JSON.parse(fs.readFileSync(pkgFile, 'utf8')).bin.wrangler);
+  } catch {
+    console.error('Wrangler is not installed here: run `npm install --save-dev wrangler` (in this folder or one above it).');
+    process.exit(1);
+  }
+}
+const WRANGLER = wranglerBin();
+
 function sql(command) {
-  // The query goes through a temp file: passing it as an argument breaks on Windows shells.
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'search-report-'));
-  const file = path.join(dir, 'q.sql');
-  fs.writeFileSync(file, command);
-  const r = spawnSync('npx', ['--yes', 'wrangler@4', 'd1', 'execute', db, where, '--json', '--file', file, ...extra], {
+  const r = spawnSync(process.execPath, [WRANGLER, 'd1', 'execute', db, where, '--json', '--command', command, ...extra], {
     encoding: 'utf8',
-    shell: process.platform === 'win32',
     maxBuffer: 20 * 1024 * 1024,
   });
-  fs.rmSync(dir, { recursive: true, force: true });
   if (r.status !== 0) {
     console.error((r.stderr || r.stdout || 'wrangler failed').trim());
     process.exit(1);
