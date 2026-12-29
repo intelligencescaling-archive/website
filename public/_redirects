@@ -1,6 +1,13 @@
 # Browse and Search are one page now. Query strings (?series=..., ?q=...) are kept.
 /browse /search/ 301
 /browse/ /search/ 301
+# Removed entry (2026-12-29): also stops cached copies of the old pages from being served.
+/items/adolf-h-doc-english /series/history/ 301
+/items/adolf-h-doc-english/ /series/history/ 301
+/items/adolf-h-doc-english/read /series/history/ 301
+/items/adolf-h-doc-english/read/ /series/history/ 301
+/characters/adolf-hitler /series/history/ 301
+/characters/adolf-hitler/ /series/history/ 301
 # Merged entries: the old id points to the entry it was merged into.
 /items/yokoya-s-contraband-forced-rotation-strategy-complete-2 /items/yokoya-s-contraband-forced-rotation-strategy-complete/ 301
 /items/yokoya-s-contraband-forced-rotation-strategy-complete-2/ /items/yokoya-s-contraband-forced-rotation-strategy-complete/ 301
